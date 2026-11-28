@@ -31,10 +31,10 @@ private val cachedStdoutInitialColors: AtomicReference<StdioColorInnerResult?> =
 private val cachedStderrInitialColors: AtomicReference<StdioColorInnerResult?> = AtomicReference(null)
 
 internal sealed class IoError {
-    public data object BrokenPipe : IoError()
+    data object BrokenPipe : IoError()
 
-    public data class RawOs(
-        public val code: Int,
+    data class RawOs(
+        val code: Int,
     ) : IoError()
 }
 
