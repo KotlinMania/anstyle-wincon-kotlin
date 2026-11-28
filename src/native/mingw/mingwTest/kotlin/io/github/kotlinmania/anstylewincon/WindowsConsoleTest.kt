@@ -7,41 +7,42 @@ import io.github.kotlinmania.anstylewincon.windows.stderrInitialColors
 import io.github.kotlinmania.anstylewincon.windows.stdoutInitialColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 public class WindowsConsoleTest {
     @Test
     public fun detachedAndInvalidHandlesReportExpectedErrors() {
         val nullHandle = ConsoleStreamHandle(0L)
         val getZero = getColors(nullHandle)
-        assertFalse(getZero.isOk)
-        assertEquals(WinconIoErrorKind.BrokenPipe, getZero.error?.kind)
+        assertTrue(getZero.isErr())
+        assertEquals(WinconIoErrorKind.BrokenPipe, getZero.errValue().kind)
 
         val setZero = setColors(nullHandle, fg = AnsiColor.White, bg = AnsiColor.Black)
-        assertFalse(setZero.isOk)
-        assertEquals(WinconIoErrorKind.BrokenPipe, setZero.error?.kind)
+        assertTrue(setZero.isErr())
+        assertEquals(WinconIoErrorKind.BrokenPipe, setZero.errValue().kind)
 
         val invalidHandle = ConsoleStreamHandle(-1L)
         val getInvalid = getColors(invalidHandle)
-        assertFalse(getInvalid.isOk)
-        assertNotNull(getInvalid.error)
+        assertTrue(getInvalid.isErr())
+        assertEquals(WinconIoErrorKind.RawOs, getInvalid.errValue().kind)
+        assertNotNull(getInvalid.errValue().rawOsError)
     }
 
     @Test
     public fun standardConsoleInitialQueriesExecuteCleanly() {
         val stdoutQuery = stdoutInitialColors()
-        if (stdoutQuery.isOk) {
-            assertNotNull(stdoutQuery.colors)
+        if (stdoutQuery.isOk()) {
+            assertNotNull(stdoutQuery.okValue())
         } else {
-            assertNotNull(stdoutQuery.error)
+            assertNotNull(stdoutQuery.errValue())
         }
 
         val stderrQuery = stderrInitialColors()
-        if (stderrQuery.isOk) {
-            assertNotNull(stderrQuery.colors)
+        if (stderrQuery.isOk()) {
+            assertNotNull(stderrQuery.okValue())
         } else {
-            assertNotNull(stderrQuery.error)
+            assertNotNull(stderrQuery.errValue())
         }
     }
 }

@@ -1,6 +1,6 @@
 # anstyle-wincon-kotlin
 
-Kotlin Multiplatform port of Rust [`anstyle-wincon`](https://crates.io/crates/anstyle-wincon) (`3.0.2`) for styling legacy Windows consoles and ANSI streams across all 17 retained KotlinMania KMP targets and Swift Export.
+Kotlin Multiplatform port of Rust [`anstyle-wincon`](https://crates.io/crates/anstyle-wincon) (`3.0.2`) for styling legacy Windows consoles and ANSI streams (`mingwX64`, `jvm`, and `js`, following [`BUILD_TARGETS.md`](BUILD_TARGETS.md) Profile 3).
 
 ## Installation
 
@@ -17,19 +17,10 @@ import ai.solace.tui.anstyle.AnsiColor
 import io.github.kotlinmania.anstylewincon.BufferWinconStream
 
 val stream = BufferWinconStream()
-stream.writeColored(fg = AnsiColor.Red, bg = AnsiColor.Blue, data = "hello".encodeToByteArray())
-```
-
-## Swift Usage
-
-```swift
-import AnstyleWincon
-
-let stream = BufferWinconStream()
-let bytes: [Int8] = Array("hello".utf8).map { Int8(bitPattern: $0) }
-let outcome = stream.writeColored(fg: .Red, bg: .Blue, data: bytes)
+val result = stream.writeColored(fg = AnsiColor.Red, bg = AnsiColor.Blue, data = "hello".encodeToByteArray())
+check(result.isOk())
 ```
 
 ## License
 
-Dual-licensed under [MIT](tmp/anstyle-wincon/LICENSE-MIT) or [Apache-2.0](tmp/anstyle-wincon/LICENSE-APACHE), matching upstream `anstyle-wincon`.
+Dual-licensed under [MIT](https://opensource.org/licenses/MIT) or [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), matching upstream `anstyle-wincon`.

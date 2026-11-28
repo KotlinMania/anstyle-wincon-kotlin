@@ -453,8 +453,13 @@ public final class NativeTestRunner {
             receipt.put("status", "unavailable");
             receipt.put("unavailableReason", exception.getMessage());
             receipt.put("skipped", options.allowUnavailable());
-            System.err.println(options.target() + ": runtime unavailable: " + exception.getMessage());
-            exit = options.allowUnavailable() ? 0 : 1;
+            if (options.allowUnavailable()) {
+                System.out.println(options.target() + ": runtime unavailable (skipped; allowed on this host): " + exception.getMessage());
+                exit = 0;
+            } else {
+                System.err.println(options.target() + ": runtime unavailable: " + exception.getMessage());
+                exit = 1;
+            }
         } catch (Exception exception) {
             if (exception instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
