@@ -4,7 +4,6 @@ import ai.solace.tui.anstyle.AnsiColor
 import io.github.kotlinmania.anstylewincon.windows.IoError
 import io.github.kotlinmania.anstylewincon.windows.stderrInitialColors
 import io.github.kotlinmania.anstylewincon.windows.stdoutInitialColors
-import io.github.kotlinmania.anstylewincon.windows.writeColored as writeWindowsColored
 import io.github.kotlinmania.libc.windows.fdopen
 import io.github.kotlinmania.libc.windows.fflush
 import io.github.kotlinmania.libc.windows.fputc
@@ -18,6 +17,7 @@ import io.github.kotlinmania.windowssys.windows.win32.system.console.GetStdHandl
 import io.github.kotlinmania.windowssys.windows.win32.system.console.STD_ERROR_HANDLE
 import io.github.kotlinmania.windowssys.windows.win32.system.console.STD_OUTPUT_HANDLE
 import io.github.kotlinmania.windowssys.windows.win32.system.console.SetConsoleTextAttribute
+import io.github.kotlinmania.anstylewincon.windows.writeColored as writeWindowsColored
 
 private val cachedStderrFile by lazy { fdopen(2, "wb") }
 

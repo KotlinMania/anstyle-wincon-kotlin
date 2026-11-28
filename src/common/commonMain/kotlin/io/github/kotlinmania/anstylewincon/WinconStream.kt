@@ -3,12 +3,12 @@ package io.github.kotlinmania.anstylewincon
 
 import ai.solace.tui.anstyle.AnsiColor
 import io.github.kotlinmania.anstylewincon.ansi.formatAnsiColoredBytes
-import io.github.kotlinmania.anstylewincon.ansi.writeColored as writeAnsiColored
 import io.github.kotlinmania.io.Buffer
 import io.github.kotlinmania.io.Sink
 import io.github.kotlinmania.io.readByteArray
 import io.github.kotlinmania.io.readString
 import io.github.kotlinmania.rustlang.core.result.Result
+import io.github.kotlinmania.anstylewincon.ansi.writeColored as writeAnsiColored
 
 /**
  * Extend byte output streams and standard console streams with wincon styling.
