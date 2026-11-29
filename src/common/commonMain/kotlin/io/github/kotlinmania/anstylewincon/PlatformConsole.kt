@@ -6,7 +6,7 @@ import io.github.kotlinmania.rustlang.core.result.Result
 
 internal expect fun platformStdHandle(isStderr: Boolean): Long
 
-internal expect fun platformGetScreenBufferAttributes(handle: Long): Result<UShort, IoError>
+internal expect fun platformGetScreenBufferInfo(handle: Long): Result<UShort, IoError>
 
 internal expect fun platformSetConsoleTextAttributes(
     handle: Long,

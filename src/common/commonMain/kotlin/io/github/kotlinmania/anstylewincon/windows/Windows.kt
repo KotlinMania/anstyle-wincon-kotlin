@@ -6,11 +6,14 @@ import io.github.kotlinmania.anstylewincon.AsHandle
 import io.github.kotlinmania.anstylewincon.ConsoleStreamHandle
 import io.github.kotlinmania.anstylewincon.WinconIoError
 import io.github.kotlinmania.anstylewincon.WriteStream
-import io.github.kotlinmania.anstylewincon.platformGetScreenBufferAttributes
+import io.github.kotlinmania.anstylewincon.platformGetScreenBufferInfo
 import io.github.kotlinmania.anstylewincon.platformSetConsoleTextAttributes
 import io.github.kotlinmania.anstylewincon.platformStdHandle
+import io.github.kotlinmania.rustlang.core.clone.Clone
+import io.github.kotlinmania.rustlang.core.convert.From
+import io.github.kotlinmania.rustlang.core.convert.Into
 import io.github.kotlinmania.rustlang.core.result.Result
-import kotlin.concurrent.atomics.AtomicReference
+import io.github.kotlinmania.rustlang.std.sync.oncelock.OnceLock
 
 // Low-level wincon-styling
 
@@ -27,66 +30,52 @@ internal const val FOREGROUND_MAGENTA: UShort = 5u
 internal const val FOREGROUND_YELLOW: UShort = 6u
 internal const val FOREGROUND_WHITE: UShort = 7u
 
-private val cachedStdoutInitialColors: AtomicReference<StdioColorInnerResult?> = AtomicReference(null)
-private val cachedStderrInitialColors: AtomicReference<StdioColorInnerResult?> = AtomicReference(null)
+private val stdoutInitialColorsCell: OnceLock<StdioColorInnerResult> = OnceLock.new()
+private val stderrInitialColorsCell: OnceLock<StdioColorInnerResult> = OnceLock.new()
 
-internal sealed class IoError {
+internal sealed class IoError :
+    Clone<IoError>,
+    Into<WinconIoError> {
     data object BrokenPipe : IoError()
 
     data class RawOs(
         val code: Int,
     ) : IoError()
+
+    override fun clone(): IoError = this
+
+    override fun into(): WinconIoError = WinconIoErrorConverter.from(this)
+
+    companion object {
+        fun lastOsError(code: Int): IoError = RawOs(code)
+    }
 }
 
-internal fun ioErrorToWinconIoError(io: IoError): WinconIoError =
-    when (io) {
-        IoError.BrokenPipe -> WinconIoError.brokenPipe()
-        is IoError.RawOs -> WinconIoError.fromRawOsError(io.code)
-    }
-
-private fun toStdioColorResult(inner: StdioColorInnerResult): StdioColorResult =
-    when (inner) {
-        is Result.Ok -> Result.Ok(inner.value)
-        is Result.Err -> Result.Err(ioErrorToWinconIoError(inner.value))
-    }
-
-private fun toUnitResult(inner: Result<Unit, IoError>): Result<Unit, WinconIoError> =
-    when (inner) {
-        is Result.Ok -> Result.Ok(Unit)
-        is Result.Err -> Result.Err(ioErrorToWinconIoError(inner.value))
-    }
+internal object WinconIoErrorConverter : From<IoError, WinconIoError> {
+    override fun from(value: IoError): WinconIoError =
+        when (value) {
+            IoError.BrokenPipe -> WinconIoError.brokenPipe()
+            is IoError.RawOs -> WinconIoError.fromRawOsError(value.code)
+        }
+}
 
 /**
  * Cached [getColors] call for standard output.
  */
-public fun stdoutInitialColors(): StdioColorResult {
-    val existing = cachedStdoutInitialColors.load()
-    val resolved =
-        if (existing != null) {
-            existing
-        } else {
-            val queried = getColorsInner(ConsoleStreamHandle(platformStdHandle(isStderr = false)))
-            cachedStdoutInitialColors.compareAndSet(null, queried)
-            cachedStdoutInitialColors.load() ?: queried
-        }
-    return toStdioColorResult(resolved)
-}
+public fun stdoutInitialColors(): StdioColorResult =
+    stdoutInitialColorsCell
+        .getOrInit { getColorsInner(ConsoleStreamHandle(platformStdHandle(isStderr = false))) }
+        .clone()
+        .mapErr(IoError::into)
 
 /**
  * Cached [getColors] call for standard error.
  */
-public fun stderrInitialColors(): StdioColorResult {
-    val existing = cachedStderrInitialColors.load()
-    val resolved =
-        if (existing != null) {
-            existing
-        } else {
-            val queried = getColorsInner(ConsoleStreamHandle(platformStdHandle(isStderr = true)))
-            cachedStderrInitialColors.compareAndSet(null, queried)
-            cachedStderrInitialColors.load() ?: queried
-        }
-    return toStdioColorResult(resolved)
-}
+public fun stderrInitialColors(): StdioColorResult =
+    stderrInitialColorsCell
+        .getOrInit { getColorsInner(ConsoleStreamHandle(platformStdHandle(isStderr = true))) }
+        .clone()
+        .mapErr(IoError::into)
 
 /**
  * Apply colors to future writes on [stream].
@@ -97,7 +86,7 @@ public fun <S : AsHandle> setColors(
     stream: S,
     fg: AnsiColor,
     bg: AnsiColor,
-): Result<Unit, WinconIoError> = toUnitResult(setColorsInner(stream, fg, bg))
+): Result<Unit, WinconIoError> = setColorsInner(stream, fg, bg).mapErr(IoError::into)
 
 private fun <S : AsHandle> setColorsInner(
     stream: S,
@@ -106,18 +95,18 @@ private fun <S : AsHandle> setColorsInner(
 ): Result<Unit, IoError> {
     val handle = stream.asRawHandle()
     val attributes = packConsoleColors(fg, bg)
-    return getOrSetConsoleTextAttributes(handle, attributes)
+    return setConsoleTextAttributes(handle, attributes)
 }
 
 /**
  * Get the colors currently active on [stream].
  */
-public fun <S : AsHandle> getColors(stream: S): StdioColorResult = toStdioColorResult(getColorsInner(stream))
+public fun <S : AsHandle> getColors(stream: S): StdioColorResult = getColorsInner(stream).mapErr(IoError::into)
 
 private fun <S : AsHandle> getColorsInner(stream: S): StdioColorInnerResult {
     val handle = stream.asRawHandle()
     val attributes =
-        when (val res = getScreenBufferAttributes(handle)) {
+        when (val res = getScreenBufferInfo(handle)) {
             is Result.Ok -> res.value
             is Result.Err -> return Result.Err(res.value)
         }
@@ -171,14 +160,14 @@ internal fun <S> writeColored(
     return Result.Ok(written)
 }
 
-internal fun getScreenBufferAttributes(handle: Long): Result<UShort, IoError> {
+internal fun getScreenBufferInfo(handle: Long): Result<UShort, IoError> {
     if (handle == 0L) {
         return Result.Err(IoError.BrokenPipe)
     }
-    return platformGetScreenBufferAttributes(handle)
+    return platformGetScreenBufferInfo(handle)
 }
 
-internal fun getOrSetConsoleTextAttributes(
+internal fun setConsoleTextAttributes(
     handle: Long,
     attributes: UShort,
 ): Result<Unit, IoError> {

@@ -7,7 +7,7 @@ import io.github.kotlinmania.rustlang.core.result.Result
 
 internal actual fun platformStdHandle(isStderr: Boolean): Long = 0L
 
-internal actual fun platformGetScreenBufferAttributes(handle: Long): Result<UShort, IoError> =
+internal actual fun platformGetScreenBufferInfo(handle: Long): Result<UShort, IoError> =
     Result.Err(IoError.BrokenPipe)
 
 internal actual fun platformSetConsoleTextAttributes(
