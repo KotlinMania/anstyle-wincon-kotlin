@@ -68,13 +68,13 @@ private class MingwStandardStream(
 internal actual fun platformStdHandle(isStderr: Boolean): Long =
     GetStdHandle(if (isStderr) STD_ERROR_HANDLE else STD_OUTPUT_HANDLE)
 
-internal actual fun platformGetScreenBufferAttributes(handle: Long): Result<UShort, IoError> {
+internal actual fun platformGetScreenBufferInfo(handle: Long): Result<UShort, IoError> {
     if (handle == 0L) {
         return Result.Err(IoError.BrokenPipe)
     }
     val info = CONSOLE_SCREEN_BUFFER_INFO()
     if (GetConsoleScreenBufferInfo(handle, info) == 0) {
-        return Result.Err(IoError.RawOs(GetLastError().toInt()))
+        return Result.Err(IoError.lastOsError(GetLastError().toInt()))
     }
     return Result.Ok(info.wAttributes)
 }
@@ -87,7 +87,7 @@ internal actual fun platformSetConsoleTextAttributes(
         return Result.Err(IoError.BrokenPipe)
     }
     if (SetConsoleTextAttribute(handle, attributes) == 0) {
-        return Result.Err(IoError.RawOs(GetLastError().toInt()))
+        return Result.Err(IoError.lastOsError(GetLastError().toInt()))
     }
     return Result.Ok(Unit)
 }

@@ -12,35 +12,36 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+private val COLORS: List<AnsiColor> =
+    listOf(
+        AnsiColor.Black,
+        AnsiColor.Red,
+        AnsiColor.Green,
+        AnsiColor.Yellow,
+        AnsiColor.Blue,
+        AnsiColor.Magenta,
+        AnsiColor.Cyan,
+        AnsiColor.White,
+        AnsiColor.BrightBlack,
+        AnsiColor.BrightRed,
+        AnsiColor.BrightGreen,
+        AnsiColor.BrightYellow,
+        AnsiColor.BrightBlue,
+        AnsiColor.BrightMagenta,
+        AnsiColor.BrightCyan,
+        AnsiColor.BrightWhite,
+    )
+
 public class WindowsTest {
     @Test
     public fun toFromNibble() {
-        val colors =
-            listOf(
-                AnsiColor.Black,
-                AnsiColor.Red,
-                AnsiColor.Green,
-                AnsiColor.Yellow,
-                AnsiColor.Blue,
-                AnsiColor.Magenta,
-                AnsiColor.Cyan,
-                AnsiColor.White,
-                AnsiColor.BrightBlack,
-                AnsiColor.BrightRed,
-                AnsiColor.BrightGreen,
-                AnsiColor.BrightYellow,
-                AnsiColor.BrightBlue,
-                AnsiColor.BrightMagenta,
-                AnsiColor.BrightCyan,
-                AnsiColor.BrightWhite,
-            )
-        for (expected in colors) {
+        for (expected in COLORS) {
             val nibble = toNibble(expected)
             val actual = fromNibble(nibble)
             assertEquals(expected, actual, "Intermediate: $nibble")
         }
-        for (expectedFg in colors) {
-            for (expectedBg in colors) {
+        for (expectedFg in COLORS) {
+            for (expectedBg in COLORS) {
                 val packed = packConsoleColors(expectedFg, expectedBg)
                 val unpacked = unpackConsoleColors(packed)
                 assertEquals(Pair(expectedFg, expectedBg), unpacked)
@@ -115,5 +116,21 @@ public class WindowsTest {
         assertTrue(propagatedErr.isErr())
         assertEquals(WinconIoErrorKind.RawOs, propagatedErr.errValue().kind)
         assertEquals(6, propagatedErr.errValue().rawOsError)
+    }
+
+    @Test
+    public fun initialColorOnceLockAndRustErrorTraitsBehaveConsistently() {
+        val firstStdout = stdoutInitialColors()
+        val secondStdout = stdoutInitialColors()
+        assertEquals(firstStdout, secondStdout)
+
+        val firstStderr = stderrInitialColors()
+        val secondStderr = stderrInitialColors()
+        assertEquals(firstStderr, secondStderr)
+
+        val originalErr = WinconIoError.brokenPipe()
+        val clonedErr = originalErr.clone()
+        assertEquals(originalErr, clonedErr)
+        assertEquals(null, originalErr.source())
     }
 }

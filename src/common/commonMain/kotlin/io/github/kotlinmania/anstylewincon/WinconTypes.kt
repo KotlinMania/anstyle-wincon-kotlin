@@ -1,6 +1,8 @@
 package io.github.kotlinmania.anstylewincon
 
 import io.github.kotlinmania.io.Sink
+import io.github.kotlinmania.rustlang.core.clone.Clone
+import io.github.kotlinmania.rustlang.core.error.Error
 import io.github.kotlinmania.rustlang.core.result.Result
 
 /**
@@ -19,7 +21,10 @@ public data class WinconIoError(
     public val kind: WinconIoErrorKind,
     public val rawOsError: Int? = null,
     public val message: String,
-) {
+) : Clone<WinconIoError>,
+    Error {
+    override fun clone(): WinconIoError = copy()
+
     public companion object {
         /**
          * Creates an error matching upstream `IoError.BrokenPipe` (`"console is detached"`).
